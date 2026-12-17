@@ -60,11 +60,12 @@ module.exports = function(proxy, allowedHost) {
       publicPath: [config.output.publicPath],
       watch: true
     },
-    // Enable hot reloading server. It will provide /sockjs-node/ endpoint
-    // for the WebpackDevServer client so it can learn when the files were
-    // updated. The WebpackDevServer client is included as an entry point
-    // in the Webpack development configuration. Note that only changes
-    // to CSS are currently hot reloaded. JS changes will refresh the browser.
+    // Enable hot reloading server. webpack-dev-server v6 dropped sockjs and
+    // speaks native WebSocket at /ws; the client is injected into the
+    // compilation automatically by webpack-dev-middleware v8, so it is no
+    // longer listed as an entry point in the Webpack development
+    // configuration. Note that only changes to CSS are currently hot
+    // reloaded. JS changes will refresh the browser.
     hot: true,
     // It is important to tell WebpackDevServer to use the same "root" path
     // as we specified in the config. In development, we always serve from /.
@@ -83,8 +84,11 @@ module.exports = function(proxy, allowedHost) {
         ignored: ignoredFiles(paths.appSrc)
       }
     },
-    // Enable HTTPS if the HTTPS environment variable is set to 'true'
-    https: protocol === "https",
+    // Enable HTTPS if the HTTPS environment variable is set to 'true'.
+    // Note: webpack-dev-server v4 removed the boolean `https` option (it was
+    // never valid in the v5/v6 schemas either); the `server` option replaces
+    // it and still accepts "http" / "https".
+    server: protocol === "https" ? "https" : "http",
     host: host,
     historyApiFallback: {
       // Paths with dots should still use the history fallback.
