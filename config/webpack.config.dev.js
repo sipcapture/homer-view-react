@@ -30,19 +30,16 @@ module.exports = {
   mode: "development",
   // These are the "entry points" to our application.
   // This means they will be the "root" imports that are included in JS bundle.
-  // The first two entry points enable "hot" CSS and auto-refreshes for JS.
   entry: [
     // We ship a few polyfills by default:
     require.resolve("./polyfills"),
-    // Include an alternative client for WebpackDevServer. A client's job is to
-    // connect to WebpackDevServer by a socket and get notified about changes.
-    // When you save a file, the client will either apply hot updates (in case
-    // of CSS changes), or refresh the page (in case of JS changes). When you
-    // make a syntax error, this client will display a syntax error overlay.
-    // react-refresh needs the dev-server's own HMR client so the plugin can
-    // inject its runtime, so the react-dev-utils client is no longer used.
-    require.resolve("webpack-dev-server/client") + "?/",
-    require.resolve("webpack/hot/dev-server"),
+    // No HMR client entry here: webpack-dev-server v6 injects the client and
+    // applies HotModuleReplacementPlugin itself (webpack-dev-middleware v8,
+    // which it uses under the hood), passing the `client`/`hot` server
+    // options along. The old `webpack-dev-server/client?/` and
+    // `webpack/hot/dev-server` entries are gone - the bare
+    // `webpack-dev-server/client` subpath is not even exported by v6, and
+    // react-refresh still finds the HMR runtime it needs.
     // Finally, this is your app's code:
     paths.appIndexJs
     // We include the app code last so that if there is a runtime error during
@@ -92,7 +89,17 @@ module.exports = {
       // To fix this, we prevent you from importing files out of src/ -- if you'd like to,
       // please link the files into your node_modules/ and let module-resolution kick in.
       // Make sure your source files are compiled, as they will not be processed in any way.
-      new ModuleScopePlugin(paths.appSrc, [paths.appPackageJson])
+      // The react-refresh babel plugin and the @pmmmwh react-refresh
+      // webpack plugin inject imports of their runtimes into every source
+      // file; allowlist them so ModuleScopePlugin doesn't reject them
+      // (same approach as upstream create-react-app's dev config).
+      new ModuleScopePlugin(paths.appSrc, [
+        paths.appPackageJson,
+        require.resolve("react-refresh/runtime"),
+        require.resolve(
+          "@pmmmwh/react-refresh-webpack-plugin/lib/runtime/RefreshUtils.js"
+        )
+      ])
     ],
     // Webpack 5 no longer polyfills Node core modules automatically.
     // Some libraries import them but don't use them in the browser; map them to
@@ -191,8 +198,11 @@ module.exports = {
             // Exclude `js` files to keep "css" loader working as it injects
             // its runtime that would otherwise processed through "file" loader.
             // Also exclude `html` and `json` extensions so they get processed
-            // by webpacks internal loaders.
-            exclude: [/\.(js|jsx|mjs)$/, /\.html$/, /\.json$/],
+            // by webpacks internal loaders. `cjs` is excluded as well: it is
+            // CommonJS JavaScript, not an asset - webpack-dev-middleware v8
+            // (used by webpack-dev-server v6) ships `.cjs` client modules
+            // (e.g. modules/logger/Logger.cjs) that must be parsed as code.
+            exclude: [/\.(js|jsx|mjs|cjs)$/, /\.html$/, /\.json$/],
             type: "asset/resource",
             generator: {
               filename: "static/media/[name].[hash:8][ext]"
