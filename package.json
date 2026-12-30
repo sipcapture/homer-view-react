@@ -164,10 +164,10 @@
     "cross-spawn": "7.1.2",
     "glob": {
       ".": "14.0.6",
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.31"
     },
     "test-exclude": {
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.31"
     }
   },
   "engines": {
@@ -182,7 +182,7 @@
     "css-what": "8.1.0",
     "cross-spawn": "7.1.2",
     "glob": "14.0.6",
-    "**/glob/minimatch": "11.0.25",
-    "**/test-exclude/minimatch": "11.0.25"
+    "**/glob/minimatch": "11.0.31",
+    "**/test-exclude/minimatch": "11.0.31"
   }
 }
